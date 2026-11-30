@@ -28,3 +28,12 @@
 - [ ] 2. 해당 Space Secrets에 `DPR_API_TOKEN` (강력한 난수 문자열) 및 `DPR_CORS_ORIGINS` (허용 프론트엔드 URL 목록) 등록
 - [ ] 3. `HyunchanAn/Dental_Panoramic_Reader` GitHub Repository Secrets에 `HF_TOKEN` 및 `HF_SPACE_REPO` 등록 (`gh secret set`)
 - [ ] 4. `.github/workflows/deploy-hf-space.yml` 실행 후 컨테이너 정상 빌드·기동 확인 및 `Dental_Panoramic_Reader#15`·`Dental_000#13` 종결
+
+---
+
+# [ 261130 1745 랩탑 개발팀 ] (로컬 전용 운용 결정에 따른 원격 HF Space 배포 보류)
+
+- Hugging Face `Write` 권한 토큰(`chemahc94`) 로컬 등록 후 `HfApi.create_repo(space_sdk="docker")` 확인 결과, 현재 무료 계정(`isPro: False`)에서는 비공개(`private=True`)와 공개(`private=False`) 모두 `402 Payment Required` (PRO 구독 필수)로 생성이 차단됨을 확인함.
+- 오너(Hyunchan An) 의사결정에 따라 유료 PRO 구독이나 외부 상시 서버(MiniPC 포함) 배포 없이 로컬 전용(`127.0.0.1:8000` + `localhost:3000`)으로만 운용하기로 확정함.
+- 임시 등록했던 `HyunchanAn/Dental_Panoramic_Reader` GitHub Repository Secrets(`HF_TOKEN`, `HF_SPACE_REPO`)는 삭제 정리 완료함.
+- 추후 외부 웹 배포가 필요해질 경우 PRO 구독 또는 별도 Docker 호스트 확보 후 본 런북 3절 체크리스트를 재개하면 됨.
