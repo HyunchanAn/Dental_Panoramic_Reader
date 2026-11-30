@@ -125,8 +125,8 @@ python run.py
 
 # 로컬 단위 테스트 실행
 pytest tests -v
-```
-# 또는
+
+# 또는 Streamlit 직접 실행
 streamlit run app.py --server.port 8500
 ```
 
