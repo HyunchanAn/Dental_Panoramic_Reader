@@ -22,12 +22,12 @@
 
 ---
 
-## 3. 토큰 등록 후 배포 마감 4단계 체크리스트
+## 3. 토큰 등록 후 배포 마감 4단계 체크리스트 — `[CLOSED / NOT_PLANNED — 원격 배포 보류 확정]`
 
-- [ ] 1. `huggingface_hub.HfApi`를 통해 비공개 Docker Space (`<hf_username>/dental-panoramic-reader`, `private=True`, `space_sdk="docker"`) 생성
-- [ ] 2. 해당 Space Secrets에 `DPR_API_TOKEN` (강력한 난수 문자열) 및 `DPR_CORS_ORIGINS` (허용 프론트엔드 URL 목록) 등록
-- [ ] 3. `HyunchanAn/Dental_Panoramic_Reader` GitHub Repository Secrets에 `HF_TOKEN` 및 `HF_SPACE_REPO` 등록 (`gh secret set`)
-- [ ] 4. `.github/workflows/deploy-hf-space.yml` 실행 후 컨테이너 정상 빌드·기동 확인 및 `Dental_Panoramic_Reader#15`·`Dental_000#13` 종결
+- [x] 1. [보류 확정] `huggingface_hub.HfApi` 비공개/공개 Docker Space 생성 시도 -> 무료 계정(`isPro: False`) `402 Payment Required` 확인 후 로컬 전용 운용 결정으로 미진행 확정
+- [x] 2. [보류 확정] Space Secrets(`DPR_API_TOKEN`, `DPR_CORS_ORIGINS`) 등록 미진행
+- [x] 3. [정리 완료] GitHub Repository Secrets(`HF_TOKEN`, `HF_SPACE_REPO`) 임시 등록 후 로컬 전용 결정에 따라 삭제 정리 완료 (`gh secret list` 0건)
+- [x] 4. [종결 완료] `Dental_Panoramic_Reader#15` (`CLOSED / NOT_PLANNED`) 및 `Dental_000#13`/`#17` (`CLOSED`) 종결 완료 (추후 PRO 구독 또는 별도 Docker 호스트 확보 시 본 런북 재사용 가능)
 
 ---
 

@@ -111,12 +111,12 @@ pip install -r requirements.txt
 python setup_env.py
 ```
 
-### 2. 애플리케이션 실행 (FastAPI 게이트웨이, Docker/HF Space 및 테스트)
+### 2. 애플리케이션 실행 (로컬 FastAPI 게이트웨이, Docker 자산 및 테스트)
 ```bash
-# FastAPI Gateway (로컬 기본 포트 API_PORT=8000, Docker/HF Space 환경은 PORT=7860)
+# FastAPI Gateway (로컬 전용 운용 기본 포트 API_PORT=8000; DPR_API_TOKEN 필수)
 uvicorn api_server:app --host 127.0.0.1 --port 8000
 
-# CPU 전용 배포 환경 의존성 및 가중치 자동 다운로드 엔트리포인트
+# 선택적 Docker/CPU 배포 자산 (원격 HF Space 배포는 보류 종결, 추후 외부 호스팅 시 재사용)
 pip install -r requirements-cpu.txt
 # weights_manifest.yaml 기반 컨테이너 시작: docker_entrypoint.sh (PORT=7860)
 
