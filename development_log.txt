@@ -70,3 +70,9 @@
 
 2026-11-24
 - 이슈 #15 추후 실배포 재개용 Hugging Face `Write` 토큰 신규 발급 주의사항 및 4단계 배포 마감 절차를 `plans_replies_walkthrough/261124_1624_HF_Private_Space_Token_and_Deploy_Runbook.md`에 기록 완료.
+
+2026-12-02
+- [메인 워크스테이션] `Dental_011` 가중치 연동 및 `/api/v1/health` 9/9 `ONLINE` (`HEALTHY`) 전환 완료:
+  - `setup_env.py` 실행으로 Hugging Face(`chemahc94/Dental-AI-Models`)에서 `modules/Dental_011/models/best_hybrid_age_model.onnx` (`44.7 MB`) 다운로드·배치 확인.
+  - `api_server.py` `/api/v1/health` 체크 로직이 `best_hybrid_age_model.onnx` 경로도 인식하도록 수정(`Dental_011` `STANDBY` -> `ONLINE` 전환).
+  - `tests/test_api_and_pipeline.py` 8/8 통과 및 실제 파노라마(`sample_panorama.png`) E2E 검증 완료(`/api/v1/health` `HEALTHY` `9/9 ONLINE`, `/api/v1/infer` `200 OK`, `ageEstimation.predictedAge = 16.11`, `Dental_011` `executed`).

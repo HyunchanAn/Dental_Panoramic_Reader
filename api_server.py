@@ -841,13 +841,18 @@ def health_check():
     )
     weights_003 = "best.onnx + sam_vit_b" if has_003 else "None"
 
+    path_011_hybrid = os.path.join(base_dir, "modules", "Dental_011", "models", "best_hybrid_age_model.onnx")
     path_011_onnx = os.path.join(base_dir, "modules", "Dental_011", "models", "age_resnet50.onnx")
     path_011_pth = os.path.join(base_dir, "modules", "Dental_011", "models", "best_model.pth")
-    has_011 = os.path.exists(path_011_onnx) or os.path.exists(path_011_pth)
+    has_011 = os.path.exists(path_011_hybrid) or os.path.exists(path_011_onnx) or os.path.exists(path_011_pth)
     weights_011 = (
-        "age_resnet50.onnx"
-        if os.path.exists(path_011_onnx)
-        else ("best_model.pth" if os.path.exists(path_011_pth) else "None")
+        "best_hybrid_age_model.onnx"
+        if os.path.exists(path_011_hybrid)
+        else (
+            "age_resnet50.onnx"
+            if os.path.exists(path_011_onnx)
+            else ("best_model.pth" if os.path.exists(path_011_pth) else "None")
+        )
     )
 
     path_012_onnx = os.path.join(base_dir, "modules", "Dental_012", "models", "best.onnx")
