@@ -30,6 +30,7 @@ except ImportError:
     _extract_dicom_pixel_spacing = None
     _core_strip_phi_tags = None
 
+from core.longitudinal import compare_reports
 from core.periodontal_risk_gate import (
     ClinicalMetadataInput,
     evaluate_periodontal_risk_with_gate,
@@ -1135,6 +1136,49 @@ def infer_panoramic(
             status_code=500,
             detail=f"Internal inference pipeline error (request_id={request_id}).",
         )
+
+
+@app.post("/api/v1/compare")
+def compare_panoramics(
+    baseline_file: UploadFile = File(...),
+    followup_file: UploadFile = File(...),
+    baseline_date: Optional[str] = Form(default=None),
+    followup_date: Optional[str] = Form(default=None),
+    use_004: bool = Query(False, description="Enable Dental_004 Super-Resolution preprocessing"),
+    x_api_token: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Run inference on baseline (T1) and follow-up (T2) panoramas and return per-FDI longitudinal diff."""
+    _verify_api_token(x_api_token, authorization)
+
+    baseline_report = infer_panoramic(
+        file=baseline_file,
+        use_004=use_004,
+        clinical_metadata=None,
+        x_api_token=x_api_token,
+        authorization=authorization,
+    )
+    followup_report = infer_panoramic(
+        file=followup_file,
+        use_004=use_004,
+        clinical_metadata=None,
+        x_api_token=x_api_token,
+        authorization=authorization,
+    )
+
+    b_label = (baseline_date or "").strip() or "T1 (과거)"
+    f_label = (followup_date or "").strip() or "T2 (현재)"
+    comparison = compare_reports(
+        baseline_report=baseline_report,
+        followup_report=followup_report,
+        baseline_label=b_label,
+        followup_label=f_label,
+    )
+    return {
+        "baselineReport": baseline_report,
+        "followupReport": followup_report,
+        "comparison": comparison,
+    }
 
 
 def _get_hitl_storage_dir() -> Path:
