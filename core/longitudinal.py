@@ -9,6 +9,7 @@ tooth loss transitions.
 
 from __future__ import annotations
 
+from statistics import median
 from typing import Any, Dict, List, Optional, Set
 
 
@@ -18,6 +19,135 @@ ADULT_FDI_NUMBERS: List[int] = [
     48, 47, 46, 45, 44, 43, 42, 41,
     31, 32, 33, 34, 35, 36, 37, 38,
 ]
+
+FIRST_MOLAR_FDIS: List[int] = [16, 26, 36, 46]
+FALLBACK_ANCHOR_FDIS: List[int] = [17, 27, 37, 47, 13, 23, 33, 43]
+RIGHT_QUADRANTS: Set[int] = {1, 4}
+LEFT_QUADRANTS: Set[int] = {2, 3}
+
+
+def _extract_tooth_widths_px(report: Dict[str, Any]) -> Dict[int, float]:
+    """Return mesiodistal pixel width (bbox w * image width) per FDI tooth."""
+    meta = report.get("imageMetadata") or {}
+    img_w = float(meta.get("width") or 0)
+    if img_w <= 0:
+        img_w = 1000.0
+    widths: Dict[int, float] = {}
+    for t in (report.get("findings") or {}).get("teeth") or []:
+        fdi = _safe_int(t.get("toothNumber"))
+        w_norm = t.get("w")
+        if fdi is None or w_norm is None:
+            continue
+        w_px = float(w_norm) * img_w
+        if w_px > 1.0:
+            widths[fdi] = round(w_px, 1)
+    return widths
+
+
+def _compute_molar_calibration(
+    baseline_report: Dict[str, Any],
+    followup_report: Dict[str, Any],
+    t1_map: Dict[int, Dict[str, Any]],
+    t2_map: Dict[int, Dict[str, Any]],
+) -> Dict[str, Any]:
+    """
+    Estimate horizontal magnification ratio and left-right yaw asymmetry
+    between T1 and T2 using mesiodistal crown widths of stable first molars
+    (#16, #26, #36, #46), falling back to second molars/canines if needed.
+    """
+    t1_widths = _extract_tooth_widths_px(baseline_report)
+    t2_widths = _extract_tooth_widths_px(followup_report)
+
+    def collect_anchors(candidates: List[int]) -> List[Dict[str, Any]]:
+        details: List[Dict[str, Any]] = []
+        for fdi in candidates:
+            if fdi not in t1_widths or fdi not in t2_widths:
+                continue
+            b_state = t1_map.get(fdi) or {}
+            f_state = t2_map.get(fdi) or {}
+            if not (b_state.get("present") and f_state.get("present")):
+                continue
+            # Exclude teeth that underwent Crown/Bridge replacement between T1 and T2
+            b_rest = set(b_state.get("restorations") or [])
+            f_rest = set(f_state.get("restorations") or [])
+            if ("Crown/Bridge" in (f_rest - b_rest)) or ("Implant" in (f_rest - b_rest)):
+                continue
+            w1 = t1_widths[fdi]
+            w2 = t2_widths[fdi]
+            if w1 <= 0:
+                continue
+            quad = fdi // 10
+            details.append(
+                {
+                    "toothNumber": fdi,
+                    "t1WidthPx": w1,
+                    "t2WidthPx": w2,
+                    "scaleRatio": round(w2 / w1, 3),
+                    "side": "right" if quad in RIGHT_QUADRANTS else "left",
+                }
+            )
+        return details
+
+    anchor_type = "first_molar"
+    details = collect_anchors(FIRST_MOLAR_FDIS)
+    if not details:
+        anchor_type = "fallback_molar_canine"
+        details = collect_anchors(FALLBACK_ANCHOR_FDIS)
+
+    if not details:
+        return {
+            "anchorType": "unavailable",
+            "anchorTeeth": [],
+            "horizontalScaleRatio": None,
+            "rightScaleRatio": None,
+            "leftScaleRatio": None,
+            "lrAsymmetryPercent": None,
+            "qcStatus": "UNAVAILABLE",
+            "qcMessage": "양 시점 모두 안정적으로 존재하는 제1대구치(#16/#26/#36/#46) 또는 대체 기준치가 없어 상대 확대율 보정을 산출할 수 없습니다.",
+            "perAnchorDetails": [],
+        }
+
+    ratios = [d["scaleRatio"] for d in details]
+    overall_ratio = round(float(median(ratios)), 3)
+
+    right_ratios = [d["scaleRatio"] for d in details if d["side"] == "right"]
+    left_ratios = [d["scaleRatio"] for d in details if d["side"] == "left"]
+    right_ratio = round(float(median(right_ratios)), 3) if right_ratios else None
+    left_ratio = round(float(median(left_ratios)), 3) if left_ratios else None
+
+    lr_asym_pct: Optional[float] = None
+    if right_ratio is not None and left_ratio is not None and (right_ratio + left_ratio) > 0:
+        mean_lr = 0.5 * (right_ratio + left_ratio)
+        lr_asym_pct = round(abs(right_ratio - left_ratio) / mean_lr * 100.0, 1)
+
+    scale_deviation = abs(overall_ratio - 1.0)
+    is_distorted = scale_deviation >= 0.18 or (lr_asym_pct is not None and lr_asym_pct >= 12.0)
+
+    if is_distorted:
+        qc_status = "DISTORTION_WARNING"
+        reasons = []
+        if scale_deviation >= 0.18:
+            reasons.append(f"전후방 초점층(Focal Trough) 위치 차이로 수평 확대율 편차가 큽니다({overall_ratio:.2f}x)")
+        if lr_asym_pct is not None and lr_asym_pct >= 12.0:
+            reasons.append(f"좌우 제1대구치 확대율 비대칭({lr_asym_pct:.1f}%)으로 두부 좌우 회전(Yaw) 왜곡이 의심됩니다")
+        qc_message = "촬영 자세/확대율 왜곡 주의: " + "; ".join(reasons) + ". 정량 비교 시 치과의사 직접 확인이 필요합니다."
+    else:
+        qc_status = "CALIBRATED"
+        anchor_label = "제1대구치" if anchor_type == "first_molar" else "대체 기준치(제2대구치/견치)"
+        asym_text = f", 좌우 비대칭 {lr_asym_pct:.1f}%" if lr_asym_pct is not None else ""
+        qc_message = f"{anchor_label} 근원심 폭 기준 상대 수평 확대율 {overall_ratio:.2f}x 보정 정상{asym_text} (초점층 정렬 양호)."
+
+    return {
+        "anchorType": anchor_type,
+        "anchorTeeth": [d["toothNumber"] for d in details],
+        "horizontalScaleRatio": overall_ratio,
+        "rightScaleRatio": right_ratio,
+        "leftScaleRatio": left_ratio,
+        "lrAsymmetryPercent": lr_asym_pct,
+        "qcStatus": qc_status,
+        "qcMessage": qc_message,
+        "perAnchorDetails": details,
+    }
 
 
 def _is_definite_box(box: Dict[str, Any]) -> bool:
@@ -348,10 +478,13 @@ def compare_reports(
     priority = {"WORSENED": 0, "MIXED": 1, "TREATED": 2, "STABLE": 3}
     tooth_changes.sort(key=lambda item: (priority.get(item["status"], 9), item["toothNumber"]))
 
+    calibration = _compute_molar_calibration(baseline_report, followup_report, t1_map, t2_map)
+
     return {
         "schemaVersion": "dental_core.longitudinal_compare.v1",
         "baselineLabel": baseline_label,
         "followupLabel": followup_label,
+        "calibration": calibration,
         "summary": {
             "totalComparedTeeth": len(all_fdis),
             "worsenedCount": worsened_count,

@@ -93,6 +93,39 @@ def test_compare_reports_detects_worsened_treated_mixed_and_stable():
     assert by_fdi[46]["status"] == "WORSENED"
     assert by_fdi[11]["status"] == "STABLE"
 
+    # First-molar calibration check (16, 26, 36 all present in both T1 and T2 with same width)
+    cal = res["calibration"]
+    assert cal["anchorType"] == "first_molar"
+    assert cal["anchorTeeth"] == [16, 26, 36]
+    assert cal["horizontalScaleRatio"] == 1.0
+    assert cal["qcStatus"] == "CALIBRATED"
+
+
+def test_first_molar_calibration_detects_yaw_asymmetry_distortion():
+    t1 = _make_sample_report(
+        teeth=[
+            {"toothNumber": 16, "x": 0.1, "y": 0.2, "w": 0.050, "h": 0.1},
+            {"toothNumber": 46, "x": 0.1, "y": 0.6, "w": 0.050, "h": 0.1},
+            {"toothNumber": 26, "x": 0.7, "y": 0.2, "w": 0.050, "h": 0.1},
+            {"toothNumber": 36, "x": 0.7, "y": 0.6, "w": 0.050, "h": 0.1},
+        ]
+    )
+    # Simulate head yaw: right side magnified (+20%), left side minified (-16%)
+    t2 = _make_sample_report(
+        teeth=[
+            {"toothNumber": 16, "x": 0.1, "y": 0.2, "w": 0.060, "h": 0.1},
+            {"toothNumber": 46, "x": 0.1, "y": 0.6, "w": 0.060, "h": 0.1},
+            {"toothNumber": 26, "x": 0.7, "y": 0.2, "w": 0.042, "h": 0.1},
+            {"toothNumber": 36, "x": 0.7, "y": 0.6, "w": 0.042, "h": 0.1},
+        ]
+    )
+    res = compare_reports(t1, t2)
+    cal = res["calibration"]
+    assert cal["qcStatus"] == "DISTORTION_WARNING"
+    assert cal["rightScaleRatio"] == 1.2
+    assert cal["leftScaleRatio"] == 0.84
+    assert cal["lrAsymmetryPercent"] > 12.0
+
 
 def test_compare_api_endpoint_auth_and_response(monkeypatch):
     monkeypatch.setenv("DPR_API_TOKEN", "test-compare-token")
