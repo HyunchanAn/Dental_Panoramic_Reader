@@ -411,3 +411,61 @@ def test_periapical_wrapper_rct_tie_breaker_and_10_cases_benchmark_guard(tmp_pat
     bench_res = verify_10_case_benchmark_vision_json_guard(cand_bench)
     assert bench_res["total_cases"] >= 10
     assert bench_res["all_radiograph_only_gated"] is True
+
+
+def test_provisional_radiographic_prognosis_boundaries_and_ssot_mapping():
+    from core.periodontal_risk_gate import (
+        PROVISIONAL_RADIOGRAPHIC_STATUS,
+        classify_tooth_radiographic_prognosis,
+    )
+
+    p_fav = classify_tooth_radiographic_prognosis(32.9, is_implant=False, tooth_number=16)
+    p_q_low = classify_tooth_radiographic_prognosis(33.0, is_implant=False, tooth_number=26)
+    p_q_high = classify_tooth_radiographic_prognosis(50.0, is_implant=False, tooth_number=36)
+    p_hope = classify_tooth_radiographic_prognosis(50.1, is_implant=False, tooth_number=46)
+    p_imp = classify_tooth_radiographic_prognosis(65.0, is_implant=True, tooth_number=37)
+
+    assert p_fav["category"] == "FAVORABLE"
+    assert p_q_low["category"] == "QUESTIONABLE"
+    assert p_q_high["category"] == "QUESTIONABLE"
+    assert p_hope["category"] == "HOPELESS_CANDIDATE"
+    assert p_imp["category"] == "EXCLUDED_IMPLANT"
+
+    for entry in (p_fav, p_q_low, p_q_high, p_hope, p_imp):
+        assert entry["status"] == PROVISIONAL_RADIOGRAPHIC_STATUS
+        assert "임상검사 확인 필수" in entry["clinicalDisclaimer"]
+
+    # Verify SSOT mapping in format_to_ssot_report
+    raw_report = {
+        "008_tooth_data": {
+            "16": {"bbox": [100, 100, 160, 200], "score": 0.95},
+            "36": {"bbox": [600, 300, 660, 400], "score": 0.94},
+            "46": {"bbox": [100, 300, 160, 400], "score": 0.93},
+            "37": {"bbox": [670, 300, 730, 400], "score": 0.92},
+        },
+        "013_restoration": {
+            "results": [
+                {"fdi": 37, "clinical_category": "Implant", "bbox": [670, 300, 730, 400], "confidence": 0.91}
+            ]
+        },
+        "003_bone_loss": {
+            "patient_stage": "Stage IV",
+            "contours": [
+                {"fdi": 16, "rbl_percent": 32.9, "loss_mm": 2.4, "pts": [[100, 100], [160, 100], [160, 140]]},
+                {"fdi": 36, "rbl_percent": 45.0, "loss_mm": 4.2, "pts": [[600, 300], [660, 300], [660, 350]]},
+                {"fdi": 46, "rbl_percent": 55.2, "loss_mm": 6.1, "pts": [[100, 300], [160, 300], [160, 360]]},
+                {"fdi": 37, "rbl_percent": 60.0, "loss_mm": 6.5, "pts": [[670, 300], [730, 300], [730, 360]]},
+            ],
+        },
+    }
+    ssot = api_server.format_to_ssot_report(raw_report, 1000, 500, "test_prog.png", image_hash="b" * 64)
+    prog_list = ssot["findings"]["periodontalRiskAssessment"]["provisionalToothPrognoses"]
+    prog_by_fdi = {p["toothNumber"]: p for p in prog_list}
+    assert prog_by_fdi[16]["category"] == "FAVORABLE"
+    assert prog_by_fdi[36]["category"] == "QUESTIONABLE"
+    assert prog_by_fdi[46]["category"] == "HOPELESS_CANDIDATE"
+    assert prog_by_fdi[37]["category"] == "EXCLUDED_IMPLANT"
+    assert ssot["findings"]["clinicalSynthesis"]["provisionalToothPrognoses"] == prog_list
+    bl_by_fdi = {b["toothNumber"]: b for b in ssot["findings"]["boneLoss"]}
+    assert bl_by_fdi[46]["provisionalPrognosis"]["category"] == "HOPELESS_CANDIDATE"
+    assert bl_by_fdi[46]["provisionalPrognosis"]["status"] == "PROVISIONAL_RADIOGRAPHIC_ONLY"

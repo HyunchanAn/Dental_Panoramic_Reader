@@ -15,6 +15,87 @@ HALLUCINATION_BLOCKED_CLAIMS = (
     "micro_marginal_overhang",
 )
 
+# Configurable radiographic bone loss (RBL %) cutoffs for provisional tooth-level prognosis
+PROGNOSIS_RBL_FAVORABLE_MAX = 33.0
+PROGNOSIS_RBL_QUESTIONABLE_MAX = 50.0
+PROVISIONAL_RADIOGRAPHIC_STATUS = "PROVISIONAL_RADIOGRAPHIC_ONLY"
+PROVISIONAL_CLINICAL_DISCLAIMER = (
+    "방사선학적 골소실 기준 잠정 분류이며 치주낭 깊이·동요도 등 임상검사 확인 필수"
+)
+
+
+def classify_tooth_radiographic_prognosis(
+    rbl_percent: Optional[float],
+    is_implant: bool = False,
+    tooth_number: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    Classify provisional radiographic periodontal prognosis for a single tooth
+    from Dental_003 RBL (%). Always enforces PROVISIONAL_RADIOGRAPHIC_ONLY status
+    and clinical verification disclaimer.
+    """
+    if is_implant:
+        category = "EXCLUDED_IMPLANT"
+        label = "임플란트 제외 (잠정/영상기준)"
+    elif rbl_percent is None:
+        category = "UNAVAILABLE"
+        label = "RBL 미계측 (잠정/영상기준)"
+    else:
+        rbl_val = float(rbl_percent)
+        if rbl_val < PROGNOSIS_RBL_FAVORABLE_MAX:
+            category = "FAVORABLE"
+            label = "양호 후보 (<33%)"
+        elif rbl_val <= PROGNOSIS_RBL_QUESTIONABLE_MAX:
+            category = "QUESTIONABLE"
+            label = "요주의 후보 (33~50%)"
+        else:
+            category = "HOPELESS_CANDIDATE"
+            label = "발치 고려 후보 (>50%)"
+
+    return {
+        "toothNumber": tooth_number,
+        "rblPercent": round(float(rbl_percent), 1) if rbl_percent is not None else None,
+        "category": category,
+        "label": label,
+        "badge": "잠정/영상기준",
+        "status": PROVISIONAL_RADIOGRAPHIC_STATUS,
+        "clinicalDisclaimer": PROVISIONAL_CLINICAL_DISCLAIMER,
+    }
+
+
+def build_provisional_tooth_prognoses(ssot_findings: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Aggregate per-tooth provisional radiographic prognoses from SSOT boneLoss & implant tags."""
+    implant_fdis = set()
+    for t in ssot_findings.get("teeth") or []:
+        fdi = _opt_int(t.get("toothNumber"))
+        tags = [str(x).lower() for x in (t.get("restorationTags") or [])]
+        if fdi is not None and "implant" in tags:
+            implant_fdis.add(fdi)
+    for r in ssot_findings.get("restorations") or []:
+        fdi = _opt_int(r.get("toothNumber"))
+        if fdi is not None and str(r.get("type", "")).lower() == "implant":
+            implant_fdis.add(fdi)
+
+    rbl_by_fdi: Dict[int, float] = {}
+    for bl in ssot_findings.get("boneLoss") or []:
+        fdi = _opt_int(bl.get("toothNumber"))
+        rbl = _opt_float(bl.get("rblPercent"))
+        if fdi is not None and rbl is not None:
+            if fdi not in rbl_by_fdi or rbl > rbl_by_fdi[fdi]:
+                rbl_by_fdi[fdi] = rbl
+
+    results: List[Dict[str, Any]] = []
+    for fdi in sorted(set(rbl_by_fdi.keys()) | implant_fdis):
+        is_imp = fdi in implant_fdis
+        results.append(
+            classify_tooth_radiographic_prognosis(
+                rbl_percent=rbl_by_fdi.get(fdi),
+                is_implant=is_imp,
+                tooth_number=fdi,
+            )
+        )
+    return results
+
 
 def _opt_float(val: Any) -> Optional[float]:
     if val is None or val == "":

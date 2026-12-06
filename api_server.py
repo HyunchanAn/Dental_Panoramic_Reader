@@ -33,6 +33,8 @@ except ImportError:
 from core.longitudinal import compare_reports
 from core.periodontal_risk_gate import (
     ClinicalMetadataInput,
+    build_provisional_tooth_prognoses,
+    classify_tooth_radiographic_prognosis,
     evaluate_periodontal_risk_with_gate,
 )
 from core.pipeline import PanoramicPipeline
@@ -772,6 +774,33 @@ def format_to_ssot_report(
         findings_payload,
         clinical_meta=clinical_metadata,
     )
+    provisional_prognoses = build_provisional_tooth_prognoses(findings_payload)
+    prognosis_by_fdi = {
+        int(p["toothNumber"]): p for p in provisional_prognoses if p.get("toothNumber") is not None
+    }
+    implant_fdi_set = {
+        int(p["toothNumber"])
+        for p in provisional_prognoses
+        if p.get("category") == "EXCLUDED_IMPLANT" and p.get("toothNumber") is not None
+    }
+    for bl_item in bone_loss_list:
+        fdi_val = bl_item.get("toothNumber")
+        try:
+            fdi_int = int(fdi_val) if fdi_val is not None else None
+        except (TypeError, ValueError):
+            fdi_int = None
+        bl_item["provisionalPrognosis"] = (
+            prognosis_by_fdi[fdi_int]
+            if fdi_int is not None and fdi_int in prognosis_by_fdi
+            else classify_tooth_radiographic_prognosis(
+                rbl_percent=bl_item.get("rblPercent"),
+                is_implant=bool(fdi_int in implant_fdi_set),
+                tooth_number=fdi_int,
+            )
+        )
+    findings_payload["periodontalRiskAssessment"]["provisionalToothPrognoses"] = provisional_prognoses
+    if isinstance(findings_payload.get("clinicalSynthesis"), dict):
+        findings_payload["clinicalSynthesis"]["provisionalToothPrognoses"] = provisional_prognoses
 
     source_ext = Path(filename).suffix.lstrip(".").upper() or "PNG"
     if source_ext in ("DCM", "DICOM"):
