@@ -70,3 +70,4 @@ weights:
     repo_id: chemahc94/Dental_014
     hf_filename: best.pt
     local_path: modules/Dental_014/models/best.pt
+    sha256: 2b69ad5b8eb1a4379cbb7ecf9184a56f6100eb36ca19083c4f377fbc3eb4ecc7
