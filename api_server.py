@@ -1147,10 +1147,11 @@ def infer_panoramic(
         if is_dicom:
             import base64
 
-            ok_enc, png_buf = cv2.imencode(".png", img_np)
-            if ok_enc:
-                b64 = base64.b64encode(png_buf.tobytes()).decode("ascii")
-                final_report["imageMetadata"]["previewImageDataUrl"] = f"data:image/png;base64,{b64}"
+            preview_buf = io.BytesIO()
+            preview_img = Image.fromarray(img_np.astype(np.uint8))
+            preview_img.save(preview_buf, format="PNG")
+            b64 = base64.b64encode(preview_buf.getvalue()).decode("ascii")
+            final_report["imageMetadata"]["previewImageDataUrl"] = f"data:image/png;base64,{b64}"
         return final_report
 
     except HTTPException:

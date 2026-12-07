@@ -469,3 +469,59 @@ def test_provisional_radiographic_prognosis_boundaries_and_ssot_mapping():
     bl_by_fdi = {b["toothNumber"]: b for b in ssot["findings"]["boneLoss"]}
     assert bl_by_fdi[46]["provisionalPrognosis"]["category"] == "HOPELESS_CANDIDATE"
     assert bl_by_fdi[46]["provisionalPrognosis"]["status"] == "PROVISIONAL_RADIOGRAPHIC_ONLY"
+
+
+def test_dicom_infer_returns_png_preview_data_url_and_spacing(monkeypatch):
+    import base64
+    import hashlib
+    import pydicom
+    from pydicom.dataset import FileDataset, FileMetaDataset
+    from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage
+
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
+    meta.MediaStorageSOPInstanceUID = pydicom.uid.generate_uid()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = FileDataset(None, {}, file_meta=meta, preamble=b"\0" * 128)
+    ds.is_little_endian = True
+    ds.is_implicit_VR = False
+    ds.PatientName = "CLINIC^TEST"
+    ds.PatientID = "999999"
+    ds.Rows, ds.Columns = 64, 128
+    ds.SamplesPerPixel = 1
+    ds.PhotometricInterpretation = "MONOCHROME2"
+    ds.BitsAllocated = 8
+    ds.BitsStored = 8
+    ds.HighBit = 7
+    ds.PixelRepresentation = 0
+    ds.PixelSpacing = ["0.1", "0.1"]
+    ds.PixelData = np.full((64, 128), 120, dtype=np.uint8).tobytes()
+    buf = io.BytesIO()
+    ds.save_as(buf, write_like_original=False)
+    dcm_bytes = buf.getvalue()
+
+    class _DummyPipe:
+        def run(self, img, pixel_spacing_mm=None, is_calibrated=False):
+            return {
+                "008_tooth_data": {"boxes": [], "fdi_labels": [], "fdi_status": "FDI_UNAVAILABLE"},
+                "module_execution": {},
+            }
+
+    monkeypatch.setenv("DPR_API_TOKEN", "dicom-preview-test-token")
+    monkeypatch.setattr(api_server, "get_pipeline", lambda use_004=False: _DummyPipe())
+    client = TestClient(api_server.app)
+    resp = client.post(
+        "/api/v1/infer",
+        files={"file": ("clinic_test.dcm", dcm_bytes, "application/dicom")},
+        headers={"X-API-Token": "dicom-preview-test-token"},
+    )
+    assert resp.status_code == 200, resp.text
+    im = resp.json()["imageMetadata"]
+    assert im["sha256_hash"] == hashlib.sha256(dcm_bytes).hexdigest()
+    assert im["source_format"] == "DICOM"
+    assert im["is_calibrated"] is True
+    assert im["pixel_spacing_mm"] == [0.1, 0.1]
+    assert im["previewImageDataUrl"].startswith("data:image/png;base64,")
+    png_bytes = base64.b64decode(im["previewImageDataUrl"].split(",", 1)[1])
+    assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+
