@@ -12,3 +12,6 @@ data/
 .env
 *.log
 output.txt
+reports_archive/images/eval_permanent.jpg
+development_log.txt
+plans_replies_walkthrough/*.md

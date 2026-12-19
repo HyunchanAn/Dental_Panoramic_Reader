@@ -1,4 +1,4 @@
-MIT License
+MIT License (Source Code) & Dataset-Specific Licenses (Data / Derived Weights)
 
 Copyright (c) 2026 Hyunchan An
 
@@ -19,3 +19,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+DATA AND MODEL WEIGHTS LICENSE NOTICE:
+While the source code, scripts, and test suites in this repository are licensed
+under the MIT License above, any third-party datasets, sample radiographs
+(such as `sample_panorama.png` from the DENTEX Challenge), and model weights
+trained on non-commercial datasets remain subject to their upstream dataset
+licenses (e.g., CC BY-NC-SA 4.0 for DENTEX-derived data and weights;
+non-commercial research only). See `README.md` and
+`Dental_000/reports_archive/261020_0205_Dental_Series_License_and_Data_Provenance_Matrix.md`
+for the full repository-by-repository license matrix.

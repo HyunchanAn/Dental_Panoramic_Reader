@@ -2,6 +2,61 @@
 
 # Dental_Panoramic_Reader: Integrated Panoramic AI Diagnostic Gateway & Orchestrator (파노라마 통합 진단 파이프라인 및 게이트웨이)
 
+> [!WARNING]
+> Research-Only Software: Not for clinical diagnosis, patient management, or commercial medical use. Not FDA or MFDS cleared. Source code is MIT-licensed; third-party datasets, sample radiographs, and derived model weights remain subject to their upstream non-commercial research licenses (e.g., CC BY-NC-SA 4.0).
+
+## Quickstart (English)
+
+`Dental_Panoramic_Reader` is an end-to-end multi-module panoramic radiograph analysis orchestrator and FastAPI/Streamlit gateway connecting 9 diagnostic AI modules (`Dental_002`, `003`, `008`, `009`, `010`, `011`, `012`, `013`, `014`) plus optional super-resolution (`Dental_004`).
+
+1. Clone and install (local Python):
+   ```bash
+   git clone --recursive https://github.com/HyunchanAn/Dental_Panoramic_Reader.git
+   cd Dental_Panoramic_Reader
+   pip install -r requirements.txt
+   python setup_env.py
+   ```
+2. Run FastAPI gateway (Fail-Closed authentication requires `DPR_API_TOKEN`):
+   ```bash
+   # Linux/macOS
+   export DPR_API_TOKEN="your-local-dev-token"
+   uvicorn api_server:app --host 127.0.0.1 --port 8000
+
+   # Windows PowerShell
+   $env:DPR_API_TOKEN="your-local-dev-token"
+   uvicorn api_server:app --host 127.0.0.1 --port 8000
+   ```
+   Test with the bundled DENTEX public sample (`sample_panorama.png`):
+   ```bash
+   curl -H "X-API-Token: your-local-dev-token" \
+     -F "file=@sample_panorama.png" \
+     http://127.0.0.1:8000/api/v1/infer
+   ```
+3. Run with Docker (default `SERVER_MODE=api` on port `7860`; mount local weights and set `SKIP_WEIGHT_DOWNLOAD=1` to avoid re-downloading on restart):
+   ```bash
+   docker build -t dental-panoramic-reader .
+
+   # FastAPI mode (default)
+   docker run --rm -p 7860:7860 \
+     -e SERVER_MODE=api \
+     -e DPR_API_TOKEN="your-local-dev-token" \
+     -e SKIP_WEIGHT_DOWNLOAD=1 \
+     -v "$(pwd)/modules:/app/modules" \
+     dental-panoramic-reader
+
+   # Streamlit mode (local workbench; no built-in auth, bind to 127.0.0.1 only)
+   docker run --rm -p 127.0.0.1:7860:7860 \
+     -e SERVER_MODE=streamlit \
+     -e SKIP_WEIGHT_DOWNLOAD=1 \
+     -v "$(pwd)/modules:/app/modules" \
+     dental-panoramic-reader
+   ```
+4. Connect the dedicated React web UI ([HyunchanAn/Dental_015](https://github.com/HyunchanAn/Dental_015)):
+   - Start `Dental_Panoramic_Reader` on `http://127.0.0.1:8000` with `DPR_API_TOKEN` set.
+   - Start `Dental_015` (`npm install && npm run dev` on `http://localhost:3000`) and enter the same `DPR_API_TOKEN` in the developer settings tab. `Dental_015` also supports offline demo modes (`Load Demo` and T1 vs T2 longitudinal comparison demo) without running the backend.
+
+---
+
 ## 개요
 
 `Dental_Panoramic_Reader`는 파노라마 방사선 사진(Panoramic Radiograph)을 입력받아 화질 개선부터 치아 인스턴스 분할·FDI 치식 식별, 우식 탐지, 치근단 병소 탐지, 치조골 소실량 계측, 매복 사랑니 난이도 분석, 결손치 파악, 치아 연령 추정, 수복물 분류, 골다공증 위험도 스크리닝까지 아우르는 End-to-End 통합 진단 오케스트레이터 및 FastAPI 게이트웨이입니다.
@@ -85,7 +140,7 @@ graph TD
 ## 벤치마크 및 검증 성능
 
 - 게이트웨이 헬스체크(`GET /api/v1/health`): 9개 진단 모듈(`008, 002, 012, 010, 003, 009, 013, 014, 011`)의 `configured`, `loaded`, `ready` 상태를 분리 검증하며 동적 상태(`HEALTHY` / `DEGRADED` / `UNHEALTHY`)를 반환합니다.
-- 중앙 및 로컬 통합 테스트 스위트(`tests/test_api_and_pipeline.py`, `Dental_000/tests/tests_panoramic_reader`): Fail-Closed 토큰 인증, 인메모리 DICOM PHI 스트리핑, 헬스체크 Readiness, `ANON-` 익명 `patientId` 및 `moduleExecutionStatus`, `Dental_011` 연동, 파이프라인 초기화 및 저장소 위생 테스트 전원 통과(`10 passed`).
+- 중앙 및 로컬 통합 테스트 스위트(`tests/test_api_and_pipeline.py`, `tests/test_longitudinal.py`, `Dental_000/tests/tests_panoramic_reader`): Fail-Closed 토큰 인증, 인메모리 DICOM PHI 스트리핑 및 PNG 프리뷰(`previewImageDataUrl`), 헬스체크 Readiness, `ANON-` 익명 `patientId` 및 `moduleExecutionStatus`, `Dental_011` 연동, 치주 잠정 예후 게이트, 파이프라인 초기화 및 저장소 위생 테스트 전원 통과(`13 passed`).
 
 ---
 
@@ -96,7 +151,7 @@ graph TD
 2. [Mendeley Periapical Lesions Dataset (`DOI: 10.17632/kx52tk2ddj.3`, `CC BY 4.0`)]: `Dental_012` (치근단 병소 탐지).
 3. [Zenodo Panoramic Radiography Datasets (`4457648` & `16745408`, `CC BY 4.0`)]: `Dental_003` (치조골 소실) 및 `Dental_011` (치아 연령 추정).
 4. [Kaggle Dental Disease Panoramic Detection (`lokisilvres`)]: `Dental_013` (수복물 분할).
-5. [BRAR-anchored Multimodal Dataset (Restricted Academic Cohort)]: `Dental_014` (`OsteoMAENet` 골다공증 스크리닝; 기존 `Sharda Dataset`은 환자 식별자 손실 및 데이터 누수 문제로 배제됨).
+5. [BRAR-anchored Multimodal Dataset (*Nature Scientific Data* / Figshare, `CC BY 4.0`)]: `Dental_014` (`OsteoMAENet` 골다공증 위험도 스크리닝 프로토타입; 원 데이터셋의 치조골 흡수 연령비 BRAR `level_1~3`을 `C1/C2/C3` 프록시 라벨로 활용, 기존 `Sharda Dataset`은 환자 식별자 손실 및 데이터 누수 문제로 배제됨).
 6. [소스 코드 라이선스]: 본 저장소의 소스 코드는 `MIT License` ([LICENSE](LICENSE), `Copyright (c) 2026 Hyunchan An`) 하에 배포됩니다.
 
 ---
@@ -139,8 +194,14 @@ pytest ../Dental_000/tests/tests_panoramic_reader -v
 
 ## 참고 문헌 및 연구용 실행 주의사항
 
-- 전체 시리즈 라이선스 및 데이터셋 출처 매트릭스: `Dental_000/reports/261020_0205_Dental_Series_License_and_Data_Provenance_Matrix.md`
-- [연구용 실행 주의사항]:
-  - 기본 실행 주소: `127.0.0.1` (로컬 전용)
-  - 외부 공개/상용 배포 금지 및 오픈 데이터셋 외 민감 의료데이터 사용 금지
-  - API 키·토큰은 환경변수로만 관리하며, 외부 접근이 필요하면 `ALLOW_EXTERNAL_ACCESS=true`로만 명시적 허용
+- 전체 시리즈 라이선스 및 데이터셋 출처 매트릭스: `Dental_000/reports_archive/261020_0205_Dental_Series_License_and_Data_Provenance_Matrix.md`
+- 전용 웹 UI 저장소: [HyunchanAn/Dental_015](https://github.com/HyunchanAn/Dental_015) (`http://localhost:3000` <-> `http://127.0.0.1:8000`)
+- [라이선스 및 사용 범위 구분]:
+  - 소스 코드: `MIT License` ([LICENSE](LICENSE)) 하에 공개 및 재사용 가능
+  - 데이터셋, 공개 샘플(`sample_panorama.png`) 및 파생 모델 가중치: `CC BY-NC-SA 4.0` 등 원 데이터셋 라이선스 승계 (비영리 연구 전용, 상용 배포 금지)
+  - 임상 및 의료기기 면책: 연구 전용 프로토타입이며 임상 진단/치료 결정에 사용할 수 없음 (FDA/MFDS 미승인)
+- [보안 및 실행 주의사항]:
+  - 기본 실행 주소: `127.0.0.1` (로컬 전용), `api_server.py`는 `DPR_API_TOKEN` Fail-Closed 인증 필수
+  - `app.py`(Streamlit)는 기본 무인증이므로 외부 노출 시 사전 탑재 공개 샘플 선택형으로 제한하고 실제 환자 영상 업로드를 차단할 것
+  - 오픈 데이터셋 외 민감 의료데이터(PHI 포함 실환자 영상)의 외부 업로드 금지
+  - API 키/토큰은 환경변수로만 관리하며, 외부 접근이 필요하면 `ALLOW_EXTERNAL_ACCESS=true`로만 명시적 허용
