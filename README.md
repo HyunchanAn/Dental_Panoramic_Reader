@@ -5,6 +5,22 @@
 > [!WARNING]
 > Research-Only Software: Not for clinical diagnosis, patient management, or commercial medical use. Not FDA or MFDS cleared. Source code is MIT-licensed; third-party datasets, sample radiographs, and derived model weights remain subject to their upstream non-commercial research licenses (e.g., CC BY-NC-SA 4.0).
 
+## Screenshots / 화면 예시
+
+![Streamlit workbench integrated report](docs/images/streamlit_workbench_integrated_result.png)
+
+*Streamlit workbench (`app.py`): integrated report with caries boxes (Dental_002) and alveolar bone level lines (Dental_003), plus per-module results. / Streamlit 워크벤치(`app.py`) 통합 진단 리포트: 우식 탐지 박스(Dental_002)와 치조골 레벨 선(Dental_003), 모듈별 분석 결과.*
+
+![Dental_015 panorama analysis view](docs/images/dental_015_analysis_overlays_fdi_list.png)
+
+*Dental_015 web UI: panorama analysis view with multi-module overlays, the FDI tooth list with manual correction, and the diagnostic summary. / Dental_015 웹 UI 파노라마 분석 화면: 다중 모듈 오버레이, FDI 치아 식별 목록 및 수동 보정, 진단 요약.*
+
+![Dental_015 longitudinal comparison demo](docs/images/dental_015_longitudinal_compare_demo.png)
+
+*Dental_015 web UI: T1 vs T2 longitudinal comparison view, showing built-in demo data (not an inference result). / Dental_015 웹 UI T1 vs T2 시계열 종단 비교 화면(내장 데모 데이터이며 추론 결과가 아님).*
+
+> All screenshots are research demo screens captured on CPU using the bundled DENTEX public sample (`sample_panorama.png`, CC BY-NC-SA 4.0). They are not clinical readings. / 모든 화면은 동봉된 DENTEX 공개 샘플(`sample_panorama.png`, CC BY-NC-SA 4.0)을 CPU에서 실행해 캡처한 연구용 데모 화면이며, 임상 판독 결과가 아닙니다.
+
 ## Quickstart (English)
 
 `Dental_Panoramic_Reader` is an end-to-end multi-module panoramic radiograph analysis orchestrator and FastAPI/Streamlit gateway connecting 9 diagnostic AI modules (`Dental_002`, `003`, `008`, `009`, `010`, `011`, `012`, `013`, `014`) plus optional super-resolution (`Dental_004`).
