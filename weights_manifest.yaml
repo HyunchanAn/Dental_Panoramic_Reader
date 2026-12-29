@@ -41,6 +41,19 @@ weights:
     hf_filename: Dental_008_weights_best.pt
     local_path: modules/Dental_008/models/yolov8m_best.pt
     sha256: 88db875aa9ec209731dfce6fa630b4ee4169e3a57b084d585d5aa150263fe9b7
+  Dental_008_3cls_pediatric_candidate:
+    module: Dental_008
+    status: candidate
+    default_enabled: false
+    repo_id: chemahc94/Dental-AI-Models
+    revision: d5a33c5494919d30158ba40df1b74b28689ce107
+    hf_filename: Dental_008_3cls_pediatric_v1_best.pt
+    local_path: modules/Dental_008/models/Dental_008_3cls_pediatric_v1_best.pt
+    sha256: 6a9b7e9c2df12e41d23353e71ddab9103f24f9a43afe55a21202b578bab6fb04
+    classes:
+      - permanent_erupted
+      - deciduous
+      - tooth_germ
   Dental_008_segmentation_onnx:
     module: Dental_008
     repo_id: chemahc94/Dental-AI-Models

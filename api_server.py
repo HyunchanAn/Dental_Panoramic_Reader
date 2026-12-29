@@ -501,10 +501,28 @@ def format_to_ssot_report(
     uncertain_flags = tooth_roi.get("uncertain", [False] * len(boxes)) if tooth_roi else []
     scores = tooth_roi.get("scores", [0.9] * len(boxes)) if tooth_roi else []
     super_flags = tooth_roi.get("is_supernumerary", [False] * len(boxes)) if tooth_roi else []
+    tooth_classes = tooth_roi.get("tooth_classes", []) if tooth_roi else []
+    tooth_class_ids = tooth_roi.get("tooth_class_ids", []) if tooth_roi else []
+    _cls_names_3 = ("permanent_erupted", "deciduous", "tooth_germ")
+    _cls_to_id_3 = {"permanent_erupted": 0, "deciduous": 1, "tooth_germ": 2}
+    _decid_fdi_set = set(range(51, 56)) | set(range(61, 66)) | set(range(71, 76)) | set(range(81, 86))
 
     for idx, (fdi, box, unc, sc) in enumerate(zip(fdi_labels, boxes, uncertain_flags, scores)):
         fdi_int = int(fdi)
         is_sup = bool(super_flags[idx]) if idx < len(super_flags) else (fdi_int in {19, 29, 39, 49})
+        raw_cls_name = tooth_classes[idx] if idx < len(tooth_classes) else None
+        raw_cls_id = tooth_class_ids[idx] if idx < len(tooth_class_ids) else None
+        if raw_cls_name in _cls_to_id_3:
+            t_cls = str(raw_cls_name)
+        elif raw_cls_id is not None and 0 <= int(raw_cls_id) < len(_cls_names_3):
+            t_cls = _cls_names_3[int(raw_cls_id)]
+        elif fdi_int in _decid_fdi_set:
+            t_cls = "deciduous"
+        else:
+            t_cls = "permanent_erupted"
+        t_cls_id = _cls_to_id_3[t_cls]
+        is_decid = t_cls == "deciduous" or fdi_int in _decid_fdi_set
+        is_germ = t_cls == "tooth_germ"
         norm_box = normalize_bbox(box, pred_w, pred_h)
         poly_norm = None
         if idx < len(contours_008) and contours_008[idx] is not None and len(contours_008[idx]) >= 3:
@@ -525,6 +543,10 @@ def format_to_ssot_report(
             "confidence": round(float(sc), 2),
             "uncertain": bool(unc),
             "isSupernumerary": is_sup,
+            "toothClass": t_cls,
+            "toothClassId": t_cls_id,
+            "isDeciduous": is_decid,
+            "isToothGerm": is_germ,
             "restorationTags": list(tooth_rest_tags_map.get(fdi_int, [])),
         }
         if poly_norm:
