@@ -28,9 +28,10 @@ except ImportError:
 def init_002_model():
     """Dental_002 (Caries) YOLO 모델 초기화. 2-Stage 패치 모델 우선 탐색."""
     possible_paths = [
+        os.path.join(module_path, "models", "best_refined.onnx"),
+        os.path.join(module_path, "models", "best_refined.pt"),
         os.path.join(module_path, "models", "best_patch.onnx"),
         os.path.join(module_path, "models", "best_patch.pt"),
-        os.path.join(module_path, "models", "best_refined.onnx"),
         os.path.join(module_path, "models", "best.onnx"),
         os.path.join(module_path, "models", "best.pt"),
     ]

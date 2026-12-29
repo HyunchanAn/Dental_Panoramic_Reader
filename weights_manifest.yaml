@@ -2,72 +2,84 @@ weights:
   Dental_002_caries_detection:
     module: Dental_002
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_002/best_refined.onnx
     local_path: modules/Dental_002/models/best_refined.onnx
     sha256: 34bd37fcadd6c831feb4028dc5b6e761ca50d6634b5231e21155cc6d9b5ab64e
   Dental_002_caries_pt:
     module: Dental_002
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_002/best_refined.pt
     local_path: modules/Dental_002/models/best_refined.pt
     sha256: bd993512487a74d2cba99698bc2d525d061d30a9306a9ab30a9049effdbc74d0
   Dental_003_bone_loss_measurement:
     module: Dental_003
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_003/weights/best.onnx
     local_path: modules/Dental_003/models/best.onnx
     sha256: d88b65eaafc3e43c6d6c4447f686d36927b92bee56d2439a28db5d95cb362223
   Dental_003_sam:
     module: Dental_003
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_003/weights/sam_vit_b_01ec64.onnx
     local_path: modules/Dental_003/models/sam_vit_b_01ec64.onnx
     sha256: 55c747cf3347dec3d2947e06f16d06d18dad6e1cad9b95991081817a35f3d00c
   Dental_004_swinir:
     module: Dental_004
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_004/pano_swinir_epoch_100.pth
     local_path: modules/Dental_004/models/best_swinir.pth
     sha256: 618fc5b6be0b9f6537363dd7bbdfef59e7621f4ebdc3bcdd69f3642e971d1e05
   Dental_008_segmentation:
     module: Dental_008
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_008_weights_best.pt
     local_path: modules/Dental_008/models/yolov8m_best.pt
     sha256: 88db875aa9ec209731dfce6fa630b4ee4169e3a57b084d585d5aa150263fe9b7
   Dental_008_segmentation_onnx:
     module: Dental_008
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_008/yolov8m_best.onnx
     local_path: modules/Dental_008/models/yolov8m_best.onnx
-    sha256: 9ce80b98aaa826184a4183a00416093a2d0a3cb2c16e43fd3de51ab3bc73bb64
+    sha256: d19c7edec21da56ffe6e33a226a595f0faacc1cdecb8739e58fc270cd240af36
   Dental_008_classifier:
     module: Dental_008
     repo_id: chemahc94/dentex-tooth-segmentation
+    revision: 02a3789f4045461b920b08b83e8893e6fef8e33e
     hf_filename: classifier_best.pth
     local_path: modules/Dental_008/models/classifier_best.pth
     sha256: 67bf8fa70c0ae8a2fb91d0faaeeb1c264a0f1504394648c00d3ab7d55e2ed725
   Dental_011_age_estimation:
     module: Dental_011
     repo_id: chemahc94/Dental-AI-Models
+    revision: 30f102d007375fbec7f5e199745c28c71104d9bd
     hf_filename: Dental_011/weights/best_hybrid_age_model.onnx
     local_path: modules/Dental_011/models/best_hybrid_age_model.onnx
     sha256: f97a1634ea3851012db8507a56603bf831c608d29288876a25d510e55efdeb12
   Dental_012_periapical:
     module: Dental_012
     repo_id: chemahc94/Dental_012
+    revision: 83637c6afade6f87d60b1d4b0b5e89115a83be9a
     hf_filename: best.onnx
     local_path: modules/Dental_012/models/best.onnx
-    sha256: caae34a048d9680f8c21a3ec697f7197f0a704f9d005918fb7bdfcf9406c2cc4
+    sha256: fd8ff1ec6c50cbb2342a70b7c3689311d3ac77370a9db6fed6db9465eac07f48
   Dental_013_restoration:
     module: Dental_013
     repo_id: chemahc94/Dental_013
+    revision: 6dbc132b34c686a7887181275316c518dd59842f
     hf_filename: best_restoration_model.onnx
     local_path: modules/Dental_013/models/best_restoration_model.onnx
     sha256: 5586efea954998be5239a467994c3faa19329332140c9377e8a92817ebf861ad
   Dental_014_osteoporosis:
     module: Dental_014
     repo_id: chemahc94/Dental_014
+    revision: 0362f7373aefe1980cbc3650628642ecdd9acb15
     hf_filename: best.pt
     local_path: modules/Dental_014/models/best.pt
     sha256: 2b69ad5b8eb1a4379cbb7ecf9184a56f6100eb36ca19083c4f377fbc3eb4ecc7

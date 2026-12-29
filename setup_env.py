@@ -46,11 +46,17 @@ def ensure_weight_file(weight_key: str, download_if_missing: bool = True) -> str
 
     repo_id = entry["repo_id"]
     hf_filename = entry["hf_filename"]
+    revision = entry.get("revision") or None
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     hf_token = os.environ.get("HF_TOKEN") or None
 
     try:
-        cached_path = hf_hub_download(repo_id=repo_id, filename=hf_filename, token=hf_token)
+        cached_path = hf_hub_download(
+            repo_id=repo_id,
+            filename=hf_filename,
+            revision=revision,
+            token=hf_token,
+        )
         shutil.copy2(cached_path, dest_path)
     except Exception as e:
         raise RuntimeError(

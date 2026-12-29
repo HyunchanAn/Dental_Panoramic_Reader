@@ -525,3 +525,35 @@ def test_dicom_infer_returns_png_preview_data_url_and_spacing(monkeypatch):
     png_bytes = base64.b64decode(im["previewImageDataUrl"].split(",", 1)[1])
     assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
 
+
+def test_health_detects_dental_002_best_refined_onnx_and_manifest_pins_revisions(monkeypatch):
+    import setup_env
+
+    # 1. Verify Dental_002 healthcheck treats best_refined.onnx as ONLINE even without legacy best_patch.onnx
+    real_exists = os.path.exists
+
+    def fake_exists(path):
+        norm = str(path).replace("\\", "/")
+        if norm.endswith("/Dental_002/models/best_patch.onnx") or norm.endswith("/Dental_002/models/best_patch.pt"):
+            return False
+        if norm.endswith("/Dental_002/models/best_refined.onnx"):
+            return True
+        return real_exists(path)
+
+    monkeypatch.setattr(api_server.os.path, "exists", fake_exists)
+    client = TestClient(api_server.app)
+    resp = client.get("/api/v1/health")
+    assert resp.status_code == 200
+    mods = {m["id"]: m for m in resp.json()["modules"]}
+    assert mods["Dental_002"]["status"] == "ONLINE"
+    assert mods["Dental_002"]["ready"] is True
+    assert mods["Dental_002"]["weights"] == "best_refined.onnx"
+
+    # 2. Verify all manifest entries pin sha256 and Hugging Face revision commit
+    manifest = setup_env.load_weights_manifest()
+    assert len(manifest) >= 12
+    for key, entry in manifest.items():
+        assert entry.get("sha256"), f"Missing sha256 for {key}"
+        assert entry.get("revision") and len(entry["revision"]) == 40, f"Missing 40-char revision for {key}"
+
+

@@ -859,8 +859,23 @@ def health_check():
         else ("yolov8m_best.onnx" if os.path.exists(path_008_onnx) else "None")
     )
 
-    path_002 = os.path.join(base_dir, "modules", "Dental_002", "models", "best_patch.onnx")
-    has_002 = os.path.exists(path_002)
+    candidates_002 = [
+        "best_refined.onnx",
+        "best_refined.pt",
+        "best_patch.onnx",
+        "best_patch.pt",
+        "best.onnx",
+        "best.pt",
+    ]
+    weights_002 = next(
+        (
+            fname
+            for fname in candidates_002
+            if os.path.exists(os.path.join(base_dir, "modules", "Dental_002", "models", fname))
+        ),
+        "None",
+    )
+    has_002 = weights_002 != "None"
 
     path_003_onnx = os.path.join(base_dir, "modules", "Dental_003", "models", "best.onnx")
     path_003_pt = os.path.join(base_dir, "modules", "Dental_003", "models", "best.pt")
@@ -926,7 +941,7 @@ def health_check():
             "name": "치아 우식증 (2-Stage 패치)",
             "type": "YOLO Patch Detection",
             "status": "ONLINE" if has_002 else "OFFLINE",
-            "weights": "best_patch.onnx" if has_002 else "None",
+            "weights": weights_002,
             "version": "v2.0 (Precision 83%)",
             "configured": True,
             "loaded": bool(pipe_loaded and "002" in reg_models),

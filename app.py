@@ -24,8 +24,8 @@ st.sidebar.title("Configuration")
 
 with st.sidebar.expander("Caries Detection Settings", expanded=True):
     model_source_c = st.radio("Caries 모델", ["기본 모델", "사용자 학습 모델"])
-    custom_model_c = st.text_input("모델 경로 (.onnx)", "modules/Dental_002/models/best_patch.onnx")
-    model_path_c = custom_model_c if model_source_c != "기본 모델" else "modules/Dental_002/models/best_patch.onnx"
+    custom_model_c = st.text_input("모델 경로 (.onnx)", "modules/Dental_002/models/best_refined.onnx")
+    model_path_c = custom_model_c if model_source_c != "기본 모델" else "modules/Dental_002/models/best_refined.onnx"
     conf_threshold_c = st.slider("Confidence", 0.0, 1.0, 0.25)
     use_sahi_c = st.checkbox("Use SAHI", value=False)
     slice_size_c = st.select_slider("Slice Size", options=[320, 640, 800, 1024], value=640, disabled=not use_sahi_c)
